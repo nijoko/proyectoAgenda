@@ -1,0 +1,51 @@
+version: '3.8'
+
+services:
+  db:
+    image: postgres:16-alpine # Usa una versión específica de PostgreSQL
+    restart: always
+    environment:
+      POSTGRES_DB: your_database_name # Cambia esto a tu nombre de base de datos
+      POSTGRES_USER: your_username # Cambia esto a tu usuario de base de datos
+      POSTGRES_PASSWORD: your_password # ¡Cambia esto a una contraseña segura!
+    volumes:
+      - db_data:/var/lib/postgresql/data # Persistencia de datos
+    ports:
+      - "5432:5432" # Mapea el puerto de la base de datos al host (opcional, pero útil para depurar)
+
+  server:
+    build:
+      context: ./server # Ubicación de tu Dockerfile del backend
+      dockerfile: Dockerfile
+    restart: always
+    ports:
+      - "4000:4000" # Mapea el puerto del backend al host
+    environment:
+      DATABASE_URL: postgresql://your_username:your_password@db:5432/your_database_name?schema=public # Conexión a la DB
+      # Otras variables de entorno para tu backend
+    depends_on:
+      - db # Asegura que la base de datos se inicie antes que el backend
+    # Opcional: Ejecutar migraciones y generar Prisma Client al inicio del backend
+    # command: sh -c "npx prisma migrate deploy && npm run start:prod" # Para producción
+    # OJO: Si usas `command`, asegúrate de que tu `Dockerfile` no tenga `CMD`.
+    #      También considera que `npx prisma migrate deploy` sólo aplica migraciones,
+    #      `npx prisma generate` es para el cliente de Prisma. Si tu `Dockerfile` ya genera
+    #      el cliente, `command` solo necesitaría la migración si usas deploy.
+
+  frontend:
+    build:
+      context: ./client # Ubicación de tu Dockerfile del frontend
+      dockerfile: Dockerfile
+    restart: always
+    ports:
+      - "3000:3000" # Mapea el puerto del frontend al host (ajusta si cambiaste en Dockerfile)
+    environment:
+      NEXT_PUBLIC_BACKEND_URL: http://localhost:3000 # URL del backend desde el frontend
+      # Si el frontend se ejecuta en otro contenedor, necesitaría la IP del backend o el nombre del servicio.
+      # Para desarrollo local, `localhost:3000` funciona porque el puerto está expuesto.
+      # En un entorno de producción, considera la IP del contenedor o un proxy inverso.
+    depends_on:
+      - server # Asegura que el backend se inicie antes que el frontend
+
+volumes:
+  db_data: # Define el volumen para la persistencia de datos de PostgreSQL
