@@ -1,0 +1,17 @@
+version: '3.8'
+
+services:
+  db:
+    image: postgres:16-alpine # Puedes elegir una versión específica de PostgreSQL
+    restart: always
+    environment:
+      POSTGRES_USER: tu_usuario # Cambia esto a tu usuario de DB
+      POSTGRES_PASSWORD: tu_password # Cambia esto a tu contraseña de DB
+      POSTGRES_DB: tu_base_de_datos # Cambia esto al nombre de tu base de datos
+    ports:
+      - "5432:5432" # Mapea el puerto de la DB al puerto local
+    volumes:
+      - db_data:/var/lib/postgresql/data # Persistencia de datos
+
+volumes:
+  db_data:
