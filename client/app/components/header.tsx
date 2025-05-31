@@ -1,40 +1,24 @@
 'use client';
 import Image from "next/image";
-import { FaFacebookF, FaInstagram, FaWhatsapp } from "react-icons/fa";
 import { useState } from "react";
+import { FaFacebookF, FaInstagram, FaWhatsapp } from "react-icons/fa";
 import {
   Navbar,
   NavbarBrand,
   NavbarContent,
   NavbarItem,
-  Link,
-  Button,
-  NavbarMenuToggle,
   NavbarMenu,
   NavbarMenuItem,
+  NavbarMenuToggle,
+  Link,
 } from "@heroui/react";
+
+import NavLink from "./NavLink";
+import SocialButton from "./SocialButtons";
+import { NAV_LINKS } from "../constants/navigationLinks";
 
 const Header = () => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
-
-  const menuItems: { title: string; href: string }[] = [
-    {
-      title: "Sobre",
-      href: "#About",
-    },
-    {
-      title: "Valores",
-      href: "#Values",
-    },
-    {
-      title: "Serviços",
-      href: "#Services",
-    },
-    {
-      title: "Planos",
-      href: "#Plans",
-    },
-  ];
 
   return (
     <Navbar
@@ -49,7 +33,7 @@ const Header = () => {
         <Link href="#Home">
           <NavbarBrand>
             <Image
-              src={"/herobg.png"}
+              src="/herobg.png"
               alt="FUNDASAO"
               width={214}
               height={96}
@@ -60,98 +44,32 @@ const Header = () => {
       </NavbarContent>
 
       <NavbarContent className="hidden gap-4 md:flex" justify="center">
-        <NavbarItem>
-          <Link
-            className="text-white text-lg transition-all duration-300 hover:font-bold"
-            href="#About"
-          >
-            Sobre
-          </Link>
-        </NavbarItem>
-        <NavbarItem>
-          <Link
-            className="text-white text-lg transition-all duration-300 hover:font-bold"
-            href="#Values"
-          >
-            Valores
-          </Link>
-        </NavbarItem>
-        <NavbarItem>
-          <Link
-            className="text-white text-lg transition-all duration-300 hover:font-bold"
-            href="#Services"
-          >
-            Servicios
-          </Link>
-        </NavbarItem>
-        <NavbarItem>
-          <Link
-            className="text-white text-lg transition-all duration-300 hover:font-bold"
-            href="#Plans"
-          >
-            Planes
-          </Link>
-        </NavbarItem>
+        {NAV_LINKS.map(({ title, href }) => (
+          <NavbarItem key={href}>
+            <NavLink href={href}>{title}</NavLink>
+          </NavbarItem>
+        ))}
       </NavbarContent>
+
       <NavbarContent justify="end">
-        <div className="flex cursor-pointer items-center justify-center gap-2 mr-10">
+        <div className="social-container">
           <NavbarItem>
-            <Button
-              as={Link}
-              color="primary"
-              href="#"
-              variant="flat"
-              isIconOnly
-              target="_blank"
-              startContent={
-                <FaFacebookF
-                  size={40}
-                  className="rounded-full border-2 p-2 text-white"
-                />
-              }
-            />
+            <SocialButton href="#" icon={FaFacebookF} />
           </NavbarItem>
-
           <NavbarItem>
-            <Button
-              as={Link}
-              color="primary"
-              href="#"
-              variant="flat"
-              isIconOnly
-              target="_blank"
-              startContent={
-                <FaInstagram
-                  size={40}
-                  className="rounded-full border-2 p-2 text-white"
-                />
-              }
-            />
+            <SocialButton href="#" icon={FaInstagram} />
           </NavbarItem>
-
           <NavbarItem>
-            <Button
-              as={Link}
-              color="primary"
-              href="#"
-              variant="flat"
-              isIconOnly
-              target="_blank"
-              startContent={
-                <FaWhatsapp
-                  size={40}
-                  className="rounded-full border-2 p-2 text-white"
-                />
-              }
-            />
+            <SocialButton href="#" icon={FaWhatsapp} />
           </NavbarItem>
         </div>
       </NavbarContent>
+
       <NavbarMenu className="pt-4">
-        {menuItems.map((item, index) => (
-          <NavbarMenuItem key={index}>
-            <Link className="w-full" href={item.href} size="lg">
-              {item.title}
+        {NAV_LINKS.map(({ title, href }) => (
+          <NavbarMenuItem key={href}>
+            <Link className="w-full link-base" href={href} size="lg">
+              {title}
             </Link>
           </NavbarMenuItem>
         ))}

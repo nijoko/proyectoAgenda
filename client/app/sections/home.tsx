@@ -13,7 +13,7 @@ export default function Home() {
         </p>
         <Link
           href="/agendarHora"
-          className="inline-flex items-center justify-center gap-3 bg-accent bg-[#3980b3] text-xl font-semibold px-8 py-4 rounded-lg shadow hover:bg-powerblue-dark transition-colors"
+          className="Button-primary"
         >
           <FaRegCalendarAlt className="text-2xl" />
           Agenda tu Hora

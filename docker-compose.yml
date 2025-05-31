@@ -1,51 +1,74 @@
-version: '3.8'
-
 services:
   db:
-    image: postgres:16-alpine # Usa una versión específica de PostgreSQL
-    restart: always
+    image: postgres:16-alpine
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U admin -d proyecto_db || exit 1"]
+      interval: 10s
+      timeout: 10s
+      retries: 5
     environment:
-      POSTGRES_DB: your_database_name # Cambia esto a tu nombre de base de datos
-      POSTGRES_USER: your_username # Cambia esto a tu usuario de base de datos
-      POSTGRES_PASSWORD: your_password # ¡Cambia esto a una contraseña segura!
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
     volumes:
-      - db_data:/var/lib/postgresql/data # Persistencia de datos
-    ports:
-      - "5432:5432" # Mapea el puerto de la base de datos al host (opcional, pero útil para depurar)
+      - db_data:/var/lib/postgresql/data
+    networks:
+      - app-network
+    deploy:
+      resources:
+        limits:
+          memory: 256M
 
   server:
     build:
-      context: ./server # Ubicación de tu Dockerfile del backend
+      context: ./server
       dockerfile: Dockerfile
-    restart: always
-    ports:
-      - "4000:4000" # Mapea el puerto del backend al host
+      args:  # <--- ¡ESTA SECCIÓN FALTABA!
+        DATABASE_URL: ${DATABASE_URL} 
     environment:
-      DATABASE_URL: postgresql://your_username:your_password@db:5432/your_database_name?schema=public # Conexión a la DB
-      # Otras variables de entorno para tu backend
+      - NODE_OPTIONS=--max_old_space_size=1024
+      - GOOGLE_CLIENT_ID=${GOOGLE_CLIENT_ID}
+      - GOOGLE_CLIENT_SECRET=${GOOGLE_CLIENT_SECRET}
+      - GOOGLE_REDIRECT_URI=${GOOGLE_REDIRECT_URI}
+      - JWT_SECRET=${JWT_SECRET}
+    env_file: .env
+    ports:
+      - "4000:4000"
+    networks:
+      - app-network
     depends_on:
-      - db # Asegura que la base de datos se inicie antes que el backend
-    # Opcional: Ejecutar migraciones y generar Prisma Client al inicio del backend
-    # command: sh -c "npx prisma migrate deploy && npm run start:prod" # Para producción
-    # OJO: Si usas `command`, asegúrate de que tu `Dockerfile` no tenga `CMD`.
-    #      También considera que `npx prisma migrate deploy` sólo aplica migraciones,
-    #      `npx prisma generate` es para el cliente de Prisma. Si tu `Dockerfile` ya genera
-    #      el cliente, `command` solo necesitaría la migración si usas deploy.
+      db:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          cpus: '0.75'
+          memory: 1024M
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:4000/api/health || exit 1"]
+      interval: 15s
+      timeout: 10s
+      retries: 3
 
   frontend:
     build:
-      context: ./client # Ubicación de tu Dockerfile del frontend
+      context: ./client
       dockerfile: Dockerfile
-    restart: always
     ports:
-      - "3000:3000" # Mapea el puerto del frontend al host (ajusta si cambiaste en Dockerfile)
+      - "3000:3000"
+    networks:
+      - app-network
     environment:
-      NEXT_PUBLIC_BACKEND_URL: http://localhost:3000 # URL del backend desde el frontend
-      # Si el frontend se ejecuta en otro contenedor, necesitaría la IP del backend o el nombre del servicio.
-      # Para desarrollo local, `localhost:3000` funciona porque el puerto está expuesto.
-      # En un entorno de producción, considera la IP del contenedor o un proxy inverso.
-    depends_on:
-      - server # Asegura que el backend se inicie antes que el frontend
+      - NEXT_PUBLIC_BACKEND_URL=http://server:4000  # Usar nombre del servicio
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 512M
+
+networks:
+  app-network:
+    driver: bridge
 
 volumes:
-  db_data: # Define el volumen para la persistencia de datos de PostgreSQL
+  db_data:

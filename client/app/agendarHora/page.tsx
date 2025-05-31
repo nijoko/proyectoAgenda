@@ -1,17 +1,59 @@
 "use client";
 import { useState } from "react";
+/*import DropdownList from "../components/DropdownList";
+import { MEDICAL_TYPE } from "../constants/medicalInfo";*/
+import { api } from "../utils/api";
 
 export default function AgendarHora() {
-  const [form, setForm] = useState({ nombre: "", email: "", fecha: "", motivo: "" });
+  const [form, setForm] = useState({ 
+    nombre: "", 
+    email: "", 
+    fecha: "", 
+    hora: "",
+    motivo: "" 
+  });
+  
   const [enviado, setEnviado] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [isLoading, setIsLoading] = useState(false);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     setForm({ ...form, [e.target.name]: e.target.value });
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setEnviado(true);
+    setIsLoading(true);
+    setError(null);
+    
+    try {
+      const response = await api('/api/crear-evento', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          nombre: form.nombre,
+          email: form.email,
+          fecha: form.fecha,
+          hora: form.hora,
+          motivo: form.motivo
+        })
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || 'Error al agendar la cita');
+      }
+
+      setEnviado(true);
+      setForm({ nombre: "", email: "", fecha: "", hora: "", motivo: "" });
+
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Error desconocido');
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
@@ -31,7 +73,7 @@ export default function AgendarHora() {
               value={form.nombre}
               onChange={handleChange}
               required
-              className="text-[#3e3e48] px-4 py-2 rounded border border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="Input-primary"
             />
             <input
               type="email"
@@ -40,27 +82,48 @@ export default function AgendarHora() {
               value={form.email}
               onChange={handleChange}
               required
-              className="text-[#3e3e48] px-4 py-2 rounded border border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="Input-primary"
             />
-            <input
-              type="date"
-              name="fecha"
-              value={form.fecha}
-              onChange={handleChange}
-              required
-              className="text-[#3e3e48] px-4 py-2 rounded border border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-500"
-            />
+            
+            <li>
+              <input
+                type="date"
+                name="fecha"
+                value={form.fecha}
+                onChange={handleChange}
+                required
+                className="text-black"
+              />
+              <input
+                type="time"
+                name="hora"
+                value={form.hora}
+                onChange={handleChange}
+                required
+                className="Input-primary"
+                step="900" // Intervalos de 15 minutos
+              />
+            </li>
             <textarea
               name="motivo"
               placeholder="Motivo de la consulta"
               value={form.motivo}
               onChange={handleChange}
               required
-              className="text-[#3e3e48] px-4 py-2 rounded border border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              rows={4}
+              className="Input-primary"
             />
+            {error && (
+              <div className="text-red-600 text-sm bg-red-100 p-2 rounded">
+                ⚠️ {error}
+              </div>
+            )}
             <button
               type="submit"
-              className="bg-blue-600 text-white font-semibold py-3 rounded-lg hover:bg-blue-800 transition"
+              disabled={isLoading}
+              className={`bg-blue-600 text-white font-semibold py-3 rounded-lg transition ${
+                isLoading ? 'opacity-50 cursor-not-allowed' : 'hover:bg-blue-800'
+              }`}
             >
               Reservar Hora
             </button>
