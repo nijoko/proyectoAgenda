@@ -4,10 +4,18 @@ import { useState } from "react";
 import { MEDICAL_TYPE } from "../constants/medicalInfo";*/
 import { api } from "../utils/api";
 
+const ESPECIALIDADES = [
+  { value: "", label: "Seleccione especialidad" },
+  { value: "Kinesiologo", label: "Kinesiólogo" },
+  { value: "Fonoaudiologo", label: "Fonoaudiólogo" },
+  { value: "Psicologo", label: "Psicólogo" },
+];
+
 export default function AgendarHora() {
   const [form, setForm] = useState({ 
     nombre: "", 
-    email: "", 
+    email: "",
+    especialidad: "",
     fecha: "", 
     hora: "",
     motivo: "" 
@@ -35,6 +43,7 @@ export default function AgendarHora() {
         body: JSON.stringify({
           nombre: form.nombre,
           email: form.email,
+          especialidad: form.especialidad,
           fecha: form.fecha,
           hora: form.hora,
           motivo: form.motivo
@@ -47,7 +56,7 @@ export default function AgendarHora() {
       }
 
       setEnviado(true);
-      setForm({ nombre: "", email: "", fecha: "", hora: "", motivo: "" });
+      setForm({ nombre: "", email: "", especialidad: "", fecha: "", hora: "", motivo: "" });
 
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Error desconocido');
@@ -84,7 +93,17 @@ export default function AgendarHora() {
               required
               className="Input-primary"
             />
-            
+            <select
+              name="especialidad"
+              value={form.especialidad}
+              onChange={handleChange}
+              required
+              className="Input-primary"
+            >
+              {ESPECIALIDADES.map(opt => (
+                <option key={opt.value} value={opt.value}>{opt.label}</option>
+              ))}
+            </select>
             <li>
               <input
                 type="date"

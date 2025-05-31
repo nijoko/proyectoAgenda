@@ -6,7 +6,7 @@ export async function POST(request: Request) {
     const authHeader = request.headers.get('authorization');
 
     // Validación mejorada
-    if (!body.email || !body.fecha || !body.hora) {
+    if (!body.email || !body.fecha || !body.hora || !body.especialidad) {
       return NextResponse.json(
         { error: "Faltan campos requeridos" },
         { status: 400 }
@@ -30,6 +30,7 @@ export async function POST(request: Request) {
       body: JSON.stringify({
         nombre: body.nombre,
         email: body.email,
+        especialidad: body.especialidad,
         fecha: body.fecha,
         hora: body.hora,
         motivo: body.motivo || "Sin motivo especificado"

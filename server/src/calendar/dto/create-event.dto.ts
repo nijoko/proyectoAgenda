@@ -7,6 +7,9 @@ export class CreateEventDto {
 
   @IsEmail()
   email: string;
+  
+  @IsString()
+  especialidad: string;
 
   @IsString()
   fecha: string;

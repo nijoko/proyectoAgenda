@@ -21,7 +21,7 @@ export class CalendarService {
 
       const event = {
         summary: `Cita con ${eventDto.nombre}`,
-        description: `Motivo: ${eventDto.motivo}\nEmail: ${eventDto.email}`,
+        description: `Especialidad: ${eventDto.especialidad}\nMotivo: ${eventDto.motivo}\nEmail: ${eventDto.email}`,
         start: {
           dateTime: `${eventDto.fecha}T${eventDto.hora}:00`,
           timeZone: 'America/Santiago',
