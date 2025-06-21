@@ -1,13 +1,19 @@
 import { Injectable } from '@nestjs/common';
 import { google } from 'googleapis';
-import { CreateEventDto } from './dto/create-event.dto';
 
 @Injectable()
 export class CalendarService {
   private calendar = google.calendar('v3');
 
   async createEvent(
-    eventDto: CreateEventDto, 
+    eventDto: {
+      nombre: string;
+      email: string;
+      motivo: string;
+      especialidad: string;
+      start_time: Date;
+      end_time: Date;
+    },
     accessToken: string
   ) {
     try {
@@ -23,11 +29,11 @@ export class CalendarService {
         summary: `Cita con ${eventDto.nombre}`,
         description: `Especialidad: ${eventDto.especialidad}\nMotivo: ${eventDto.motivo}\nEmail: ${eventDto.email}`,
         start: {
-          dateTime: `${eventDto.fecha}T${eventDto.hora}:00`,
+          dateTime: eventDto.start_time.toISOString(),
           timeZone: 'America/Santiago',
         },
         end: {
-          dateTime: `${eventDto.fecha}T${eventDto.hora}:00`,
+          dateTime: eventDto.end_time.toISOString(),
           timeZone: 'America/Santiago',
         },
         attendees: [{ email: eventDto.email }],

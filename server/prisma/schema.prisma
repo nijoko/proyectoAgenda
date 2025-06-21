@@ -1,4 +1,3 @@
-// server/prisma/schema.prisma
 generator client {
   provider = "prisma-client-js"
 }
@@ -8,9 +7,79 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-// Ejemplo de modelo básico
 model User {
-  id    Int    @id @default(autoincrement())
-  email String @unique
-  name  String
+  id            Int            @id @default(autoincrement())
+  name          String
+  email         String         @unique
+  password_hash String?        // Para login tradicional
+  role          String         // "PATIENT", "PROFESSIONAL", "ADMIN"
+  google_id     String?        @unique
+  refresh_token String?
+  professional  Professional?
+  appointments  Appointment[]
+  created_at    DateTime       @default(now())
+  updated_at    DateTime       @updatedAt
+}
+
+model Specialty {
+  id               Int            @id @default(autoincrement())
+  name             String         @unique
+  session_duration Int            // Duración en minutos
+  base_price       Float?         // Precio base por sesión individual
+  professionals    Professional[]
+  price_tables     PriceTable[]   // Relación con múltiples precios
+  created_at       DateTime       @default(now())
+  updated_at       DateTime       @updatedAt
+}
+
+model PriceTable {
+  id           Int           @id @default(autoincrement())
+  specialty    Specialty     @relation(fields: [specialty_id], references: [id])
+  specialty_id Int
+  sessions     Int           // Número de sesiones (1 = precio normal)
+  price        Float         // Precio total del paquete
+  is_promotion Boolean       @default(false)
+  start_date   DateTime?     // Inicio promoción
+  end_date     DateTime?     // Fin promoción
+  appointments Appointment[]
+  created_at   DateTime      @default(now())
+  updated_at   DateTime      @updatedAt
+}
+
+model Professional {
+  id           Int            @id @default(autoincrement())
+  user         User           @relation(fields: [user_id], references: [id])
+  user_id      Int            @unique
+  specialty    Specialty      @relation(fields: [specialty_id], references: [id])
+  specialty_id Int
+  calendar_id  String?        // ID de Google Calendar
+  availabilities Availability[]
+  created_at   DateTime       @default(now())
+  updated_at   DateTime       @updatedAt
+}
+
+model Availability {
+  id             Int          @id @default(autoincrement())
+  start_time     DateTime
+  end_time       DateTime
+  google_event_id String?      // ID en Google Calendar
+  professional   Professional @relation(fields: [professional_id], references: [id])
+  professional_id Int
+  appointment    Appointment?
+  created_at     DateTime     @default(now())
+  updated_at     DateTime     @updatedAt
+}
+
+model Appointment {
+  id             Int          @id @default(autoincrement())
+  booked_at      DateTime     @default(now())
+  status         String       @default("CONFIRMED")
+  user           User         @relation(fields: [user_id], references: [id])
+  user_id        Int
+  availability   Availability @relation(fields: [availability_id], references: [id])
+  availability_id Int         @unique
+  price_table    PriceTable?  @relation(fields: [price_table_id], references: [id])
+  price_table_id Int?         // FK opcional a PriceTable
+  created_at     DateTime     @default(now())
+  updated_at     DateTime     @updatedAt
 }

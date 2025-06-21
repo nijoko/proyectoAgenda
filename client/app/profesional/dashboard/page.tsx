@@ -5,6 +5,16 @@ import { DateSelectArg, EventClickArg } from "@fullcalendar/core";
 import timeGridPlugin from "@fullcalendar/timegrid";
 import interactionPlugin from "@fullcalendar/interaction";
 
+// Obtiene el professional_id del backend usando el token
+const getProfessionalId = async (accessToken: string) => {
+  const res = await fetch("/api/profesional/me", {
+    headers: { Authorization: `Bearer ${accessToken}` }
+  });
+  if (!res.ok) throw new Error("No se pudo obtener el ID del profesional");
+  const data = await res.json();
+  return data.id;
+};
+
 export default function DashboardProfesional() {
   const [events, setEvents] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -12,24 +22,22 @@ export default function DashboardProfesional() {
   // Cargar disponibilidad del calendario
   const loadAvailability = async () => {
     const accessToken = localStorage.getItem("profesional_access_token");
-    
     try {
       const response = await fetch(
         "https://www.googleapis.com/calendar/v3/calendars/primary/events?" +
-        new URLSearchParams({
-          q: "DISPONIBLE",
-          timeMin: new Date().toISOString(),
-          maxResults: "100",
-          singleEvents: "true",
-          orderBy: "startTime"
-        }),
+          new URLSearchParams({
+            q: "DISPONIBLE",
+            timeMin: new Date().toISOString(),
+            maxResults: "100",
+            singleEvents: "true",
+            orderBy: "startTime"
+          }),
         {
           headers: {
             Authorization: `Bearer ${accessToken}`
           }
         }
       );
-
       const data = await response.json();
       setEvents(data.items || []);
     } catch (error) {
@@ -39,11 +47,11 @@ export default function DashboardProfesional() {
     }
   };
 
-  // Crear nuevo bloque de disponibilidad
+  // Crear nuevo bloque de disponibilidad (Google Calendar + Backend)
   const createAvailability = async (start: string, end: string) => {
     const accessToken = localStorage.getItem("profesional_access_token");
-    
-    await fetch(
+    // 1. Crear evento en Google Calendar
+    const response = await fetch(
       "https://www.googleapis.com/calendar/v3/calendars/primary/events",
       {
         method: "POST",
@@ -55,18 +63,36 @@ export default function DashboardProfesional() {
           summary: "DISPONIBLE",
           start: { dateTime: start },
           end: { dateTime: end },
-          colorId: "5" // Verde
+          colorId: "5"
         })
       }
     );
-    
+    const event = await response.json();
+
+    // 2. Obtener el professional_id desde el backend
+    // ...en DashboardProfesional...
+    const professional_id = 1; // O el ID real de tu profesional en la base de datos
+    //const professional_id = await getProfessionalId(accessToken!);
+
+    // 3. Crear disponibilidad en tu backend
+    await fetch("/api/disponibilidad", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        professional_id,
+        start_time: start,
+        end_time: end,
+        google_event_id: event.id
+      })
+    });
+
     loadAvailability();
   };
 
-  // Eliminar disponibilidad
+  // Eliminar disponibilidad (Google Calendar + Backend)
   const deleteAvailability = async (eventId: string) => {
     const accessToken = localStorage.getItem("profesional_access_token");
-    
+    // 1. Eliminar evento en Google Calendar
     await fetch(
       `https://www.googleapis.com/calendar/v3/calendars/primary/events/${eventId}`,
       {
@@ -76,7 +102,13 @@ export default function DashboardProfesional() {
         }
       }
     );
-    
+    // 2. Eliminar disponibilidad en tu backend
+    await fetch("/api/disponibilidad", {
+      method: "DELETE",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ google_event_id: eventId })
+    });
+
     loadAvailability();
   };
 

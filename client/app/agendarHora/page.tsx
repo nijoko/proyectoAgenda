@@ -1,32 +1,120 @@
 "use client";
-import { useState } from "react";
-/*import DropdownList from "../components/DropdownList";
-import { MEDICAL_TYPE } from "../constants/medicalInfo";*/
+import { useState, useEffect } from "react";
 import { api } from "../utils/api";
 
-const ESPECIALIDADES = [
-  { value: "", label: "Seleccione especialidad" },
-  { value: "Kinesiologo", label: "Kinesiólogo" },
-  { value: "Fonoaudiologo", label: "Fonoaudiólogo" },
-  { value: "Psicologo", label: "Psicólogo" },
-];
+type Especialidad = {
+  id: string;
+  name: string;
+};
+
+// ...existing imports...
+type Profesional = {
+  id: string;
+  user: { name: string; email: string };
+};
+type Disponibilidad = {
+  id: string;
+  start_time: string;
+  end_time: string;
+};
 
 export default function AgendarHora() {
   const [form, setForm] = useState({ 
     nombre: "", 
     email: "",
+    profesional: "",
     especialidad: "",
-    fecha: "", 
-    hora: "",
+    disponibilidad: "",
     motivo: "" 
   });
-  
+
+  const [profesionales, setProfesionales] = useState<Profesional[]>([]);
+  const [profesionalesLoading, setProfesionalesLoading] = useState(false);
+  const [profesionalesError, setProfesionalesError] = useState<string | null>(null);
+
+  const [disponibilidad, setDisponibilidad] = useState<Disponibilidad[]>([]);
+  const [disponibilidadLoading, setDisponibilidadLoading] = useState(false);
+  const [disponibilidadError, setDisponibilidadError] = useState<string | null>(null);
+    
+  const [especialidades, setEspecialidades] = useState<Especialidad[]>([]);
+  const [especialidadesLoading, setEspecialidadesLoading] = useState(true);
+  const [especialidadesError, setEspecialidadesError] = useState<string | null>(null);
+
   const [enviado, setEnviado] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+  useEffect(() => {
+    const fetchEspecialidades = async () => {
+      setEspecialidadesLoading(true);
+      setEspecialidadesError(null);
+      try {
+        const response = await api('/api/especialidades', {
+          method: 'GET',
+        });
+        if (!response.ok) {
+          throw new Error('Error al cargar especialidades');
+        }
+        const data = await response.json();
+        setEspecialidades(data);
+      } catch (err) {
+        setEspecialidadesError('No se pudieron cargar las especialidades');
+      } finally {
+        setEspecialidadesLoading(false);
+      }
+    };
+    fetchEspecialidades();
+  }, []);
+
+  const handleEspecialidadChange = async (
+    e: React.ChangeEvent<HTMLSelectElement>
+  ) => {
+    const especialidadId = e.target.value;
+    setForm({ ...form, especialidad: especialidadId, profesional: "", disponibilidad: "" });
+    setProfesionales([]);
+    setDisponibilidad([]);
+    if (!especialidadId) return;
+
+    setProfesionalesLoading(true);
+    setProfesionalesError(null);
+    try {
+      const response = await api(`/api/profesionales?especialidadId=${especialidadId}`);
+      if (!response.ok) throw new Error("Error al cargar profesionales");
+      const data = await response.json();
+      setProfesionales(data);
+    } catch {
+      setProfesionalesError("No se pudieron cargar los profesionales");
+    } finally {
+      setProfesionalesLoading(false);
+    }
+  };
+
+  const handleChange = (
+    e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>
+  ) => {
     setForm({ ...form, [e.target.name]: e.target.value });
+  };
+
+  const handleProfesionalChange = async (
+    e: React.ChangeEvent<HTMLSelectElement>
+  ) => {
+    const profesionalId = e.target.value;
+    setForm({ ...form, profesional: profesionalId, disponibilidad: "" });
+    setDisponibilidad([]);
+    if (!profesionalId) return;
+
+    setDisponibilidadLoading(true);
+    setDisponibilidadError(null);
+    try {
+      const response = await api(`/api/disponibilidad?profesionalId=${profesionalId}`);
+      if (!response.ok) throw new Error("Error al cargar disponibilidad");
+      const data = await response.json();
+      setDisponibilidad(data);
+    } catch {
+      setDisponibilidadError("No se pudo cargar la disponibilidad");
+    } finally {
+      setDisponibilidadLoading(false);
+    }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -44,8 +132,8 @@ export default function AgendarHora() {
           nombre: form.nombre,
           email: form.email,
           especialidad: form.especialidad,
-          fecha: form.fecha,
-          hora: form.hora,
+          profesional: form.profesional,
+          disponibilidad: form.disponibilidad,
           motivo: form.motivo
         })
       });
@@ -56,7 +144,7 @@ export default function AgendarHora() {
       }
 
       setEnviado(true);
-      setForm({ nombre: "", email: "", especialidad: "", fecha: "", hora: "", motivo: "" });
+      setForm({ nombre: "", email: "", profesional: "", especialidad: "", disponibilidad: "", motivo: "" });
 
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Error desconocido');
@@ -96,33 +184,50 @@ export default function AgendarHora() {
             <select
               name="especialidad"
               value={form.especialidad}
-              onChange={handleChange}
+              onChange={handleEspecialidadChange}
               required
               className="Input-primary"
+              disabled={especialidadesLoading}
             >
-              {ESPECIALIDADES.map(opt => (
-                <option key={opt.value} value={opt.value}>{opt.label}</option>
+              <option value="">Seleccione especialidad</option>
+              {especialidades.map(opt => (
+                <option key={opt.id} value={opt.id}>{opt.name}</option>
               ))}
             </select>
-            <li>
-              <input
-                type="date"
-                name="fecha"
-                value={form.fecha}
-                onChange={handleChange}
+
+            {profesionales.length > 0 && (
+              <select
+                name="profesional"
+                value={form.profesional}
+                onChange={handleProfesionalChange}
                 required
-                className="text-black"
-              />
-              <input
-                type="time"
-                name="hora"
-                value={form.hora}
+                className="Input-primary"
+                disabled={profesionalesLoading}
+              >
+                <option value="">Seleccione profesional</option>
+                {profesionales.map(opt => (
+                  <option key={opt.id} value={opt.id}>{opt.user.name}</option>
+                ))}
+              </select>
+            )}
+
+            {disponibilidad.length > 0 && (
+              <select
+                name="disponibilidad"
+                value={form.disponibilidad}
                 onChange={handleChange}
                 required
                 className="Input-primary"
-                step="900" // Intervalos de 15 minutos
-              />
-            </li>
+                disabled={disponibilidadLoading}
+              >
+                <option value="">Seleccione horario disponible</option>
+                {disponibilidad.map(opt => (
+                  <option key={opt.id} value={opt.id}>
+                    {new Date(opt.start_time).toLocaleString()} - {new Date(opt.end_time).toLocaleTimeString()}
+                  </option>
+                ))}
+              </select>
+            )}
             <textarea
               name="motivo"
               placeholder="Motivo de la consulta"

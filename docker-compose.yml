@@ -12,6 +12,7 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
     volumes:
       - db_data:/var/lib/postgresql/data
+      #- ./prisma/migrations:/docker-entrypoint-initdb.d
     networks:
       - app-network
     deploy:
@@ -27,18 +28,30 @@ services:
         DATABASE_URL: ${DATABASE_URL} 
     environment:
       - NODE_OPTIONS=--max_old_space_size=1024
+      - NODE_ENV=development 
       - GOOGLE_CLIENT_ID=${GOOGLE_CLIENT_ID}
       - GOOGLE_CLIENT_SECRET=${GOOGLE_CLIENT_SECRET}
       - GOOGLE_REDIRECT_URI=${GOOGLE_REDIRECT_URI}
       - JWT_SECRET=${JWT_SECRET}
+      - DATABASE_URL=${DATABASE_URL}
     env_file: .env
+    volumes:
+      - ./server/src:/app/src # Monta solo el código fuente para hot-reloading
+      - ./server/prisma:/app/prisma # ¡Mantiene este mapeo específico para Prisma! Esto es CRÍTICO.
+      - /app/node_modules # Volumen anónimo para que los node_modules del contenedor no se sobrescriban
+      - ./server/package.json:/app/package.json # Para que npm watch detecte cambios en deps
+      - ./server/tsconfig.json:/app/tsconfig.json # Para que nest watch funcione bien
     ports:
       - "4000:4000"
+      - "5555:5555"
     networks:
       - app-network
     depends_on:
       db:
         condition: service_healthy
+    # --- ¡MODIFICA ESTA LÍNEA! ---
+    command: sh -c "npm run migrate:deploy && npm run seed && npm run start"
+    # -----------------------------
     deploy:
       resources:
         limits:

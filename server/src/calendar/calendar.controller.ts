@@ -3,10 +3,14 @@ import {
   Controller, 
   Post, 
   Headers, 
-  UnauthorizedException 
+  UnauthorizedException, 
+  BadRequestException 
 } from '@nestjs/common';
 import { CreateEventDto } from './dto/create-event.dto';
 import { CalendarService } from './calendar.service';
+import { PrismaClient } from '@prisma/client';
+
+const prisma = new PrismaClient();
 
 @Controller('api/calendar')
 export class CalendarController {
@@ -22,6 +26,26 @@ export class CalendarController {
     }
     const accessToken = authHeader.split(' ')[1];
 
-    return this.calendarService.createEvent(eventDto, accessToken);
+    const { disponibilidad, nombre, email, motivo, especialidad } = eventDto;
+    const slot = await prisma.availability.findUnique({
+      where: { id: Number(disponibilidad) },
+      include: { professional: true }
+    });
+    if (!slot) throw new BadRequestException("Horario no disponible");
+
+    // Crea el evento usando los datos del slot
+    await this.calendarService.createEvent({
+      nombre,
+      email,
+      motivo,
+      especialidad,
+      start_time: slot.start_time,
+      end_time: slot.end_time,
+    }, accessToken);
+
+    // Elimina la disponibilidad reservada
+    await prisma.availability.delete({ where: { id: Number(disponibilidad) } });
+
+    return { ok: true };
   }
 }

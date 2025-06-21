@@ -1,4 +1,3 @@
-// server/src/calendar/dto/create-event.dto.ts
 import { IsEmail, IsString } from 'class-validator';
 
 export class CreateEventDto {
@@ -12,11 +11,9 @@ export class CreateEventDto {
   especialidad: string;
 
   @IsString()
-  fecha: string;
-
-  @IsString()
-  hora: string;
-
-  @IsString()
   motivo: string;
+
+  // Nuevo campo para el ID de la disponibilidad seleccionada
+  @IsString()
+  disponibilidad: string;
 }
