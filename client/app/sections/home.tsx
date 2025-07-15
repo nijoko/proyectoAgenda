@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { FaRegCalendarAlt } from "react-icons/fa";
+//import ItemPrice from "../components/ItemPrice/ItemPrice";
 
 export default function Home() {
   return (
@@ -8,13 +9,15 @@ export default function Home() {
         <h1 className="text-4xl font-extrabold text-powerblue-dark mb-3 text-[#0e6d93]">
           Fundación Powervet
         </h1>
-        <p className="text-lg text-gray-700 mb-10">
-          Somos una fundación dedicada al bienestar y salud de tus mascotas. Funcionamos como clínica veterinaria, ofreciendo atención profesional, amorosa y accesible para toda la comunidad. Nuestro equipo está comprometido con el cuidado integral de los animales, brindando consultas, tratamientos, vacunación y orientación para que tu mascota tenga la mejor calidad de vida.
+        <p>
+          Somos una fundación dedicada al bienestar y salud de tus mascotas.
+          Funcionamos como clínica veterinaria, ofreciendo atención profesional,
+          amorosa y accesible para toda la comunidad. Nuestro equipo está
+          comprometido con el cuidado integral de los animales, brindando
+          consultas, tratamientos, vacunación y orientación para que tu mascota
+          tenga la mejor calidad de vida.
         </p>
-        <Link
-          href="/agendarHora"
-          className="Button-primary"
-        >
+        <Link href="/agendarHora" className="Button-primary">
           <FaRegCalendarAlt className="text-2xl" />
           Agenda tu Hora
         </Link>

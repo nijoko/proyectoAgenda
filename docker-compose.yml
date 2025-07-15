@@ -36,7 +36,6 @@ services:
       - DATABASE_URL=${DATABASE_URL}
     env_file: .env
     volumes:
-      - ./server/src:/app/src # Monta solo el código fuente para hot-reloading
       - ./server/prisma:/app/prisma # ¡Mantiene este mapeo específico para Prisma! Esto es CRÍTICO.
       - /app/node_modules # Volumen anónimo para que los node_modules del contenedor no se sobrescriban
       - ./server/package.json:/app/package.json # Para que npm watch detecte cambios en deps
@@ -61,7 +60,8 @@ services:
       test: ["CMD-SHELL", "wget -qO- http://localhost:4000/api/health || exit 1"]
       interval: 15s
       timeout: 10s
-      retries: 3
+      retries: 10
+      start_period: 120s
 
   frontend:
     build:

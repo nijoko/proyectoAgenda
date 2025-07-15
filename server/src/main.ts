@@ -12,9 +12,9 @@ async function bootstrap() {
   // Middleware crucial
   app.use(cookieParser());
   
-  // CORS mejorado
+  // CORS mejorado para desarrollo
   app.enableCors({
-    origin: 'http://0.0.0.0:3000',
+    origin: ['http://localhost:3000', 'http://0.0.0.0:3000', 'http://127.0.0.1:3000'],
     methods: 'GET,HEAD,PUT,PATCH,POST,DELETE',
     allowedHeaders: ['Content-Type', 'Authorization'],
     credentials: true, // Permitir cookies

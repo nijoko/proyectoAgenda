@@ -1,7 +1,6 @@
 'use client';
 import Image from "next/image";
 import { useState } from "react";
-import { FaFacebookF, FaInstagram, FaWhatsapp } from "react-icons/fa";
 import {
   Navbar,
   NavbarBrand,
@@ -14,7 +13,6 @@ import {
 } from "@heroui/react";
 
 import NavLink from "./NavLink";
-import SocialButton from "./SocialButtons";
 import { NAV_LINKS } from "../constants/navigationLinks";
 
 const Header = () => {
@@ -30,14 +28,14 @@ const Header = () => {
           aria-label={isMenuOpen ? "Close menu" : "Open menu"}
           className="md:hidden"
         />
-        <Link href="#Home">
+        <Link href="/">
           <NavbarBrand>
             <Image
-              src="/herobg.png"
-              alt="FUNDASAO"
+              src="/logo.jpg"
+              alt="LEM logo"
               width={214}
               height={96}
-              className="h-auto w-52 object-cover m-2"
+              className="w-22 object-cover m-2 icon-logo"
             />
           </NavbarBrand>
         </Link>
@@ -51,18 +49,12 @@ const Header = () => {
         ))}
       </NavbarContent>
 
-      <NavbarContent justify="end">
-        <div className="social-container">
-          <NavbarItem>
-            <SocialButton href="#" icon={FaFacebookF} />
-          </NavbarItem>
-          <NavbarItem>
-            <SocialButton href="#" icon={FaInstagram} />
-          </NavbarItem>
-          <NavbarItem>
-            <SocialButton href="#" icon={FaWhatsapp} />
-          </NavbarItem>
-        </div>
+      <NavbarContent className="gap-4 md:flex mr-2" justify="end">
+        <NavbarItem>
+          <NavLink href="/auth/signin">
+            Acceso
+          </NavLink>
+        </NavbarItem>
       </NavbarContent>
 
       <NavbarMenu className="pt-4">
