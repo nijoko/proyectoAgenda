@@ -6,7 +6,7 @@ ENV NODE_OPTIONS="--max-old-space-size=2048"
 
 WORKDIR /app
 COPY package*.json ./
-RUN npm ci --omit=dev
+RUN npm ci 
 
 # Generar cliente Prisma primero (esto es seguro durante el build, no necesita DB)
 COPY prisma ./prisma
@@ -35,4 +35,4 @@ ENV NODE_ENV=production
 ENV NODE_OPTIONS="--max-old-space-size=2048"
 EXPOSE 4000
 
-CMD ["node", "dist/main.js"]
+CMD ["npm", "run", "start:prod"]

@@ -57,7 +57,7 @@ services:
           cpus: '0.75'
           memory: 1024M
     healthcheck:
-      test: ["CMD-SHELL", "wget -qO- http://localhost:4000/api/health || exit 1"]
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:4000/api/especialidades || exit 1"]
       interval: 15s
       timeout: 10s
       retries: 10

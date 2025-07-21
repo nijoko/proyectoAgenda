@@ -7,18 +7,98 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+model Ubicacion{
+  id  String @id @default(autoincrement())
+  
+  sede String //Lampa, Quintero
+  direccion String
+  codigo_postal String 
+  
+  // relacion con los pacientes, un paciente tiene una ubicacion y cada ubicacion tiene varios usuarios
+  paciente          Paciente[]    // Pacientes registrados en esta ubicación
+  professionals     Professional[] // Profesionales asignados a esta ubicación
+  appointments      Appointment[] // Citas que se realizan en esta ubicación (si la cita no toma la ubicación de la disponibilidad)
+}
+
 model User {
   id            Int            @id @default(autoincrement())
-  name          String
+  nombre        String
   email         String         @unique
-  password_hash String?        // Para login tradicional
+  rut           String
   role          String         // "PATIENT", "PROFESSIONAL", "ADMIN"
-  google_id     String?        @unique
-  refresh_token String?
-  professional  Professional?
+ 
+  //variables para profesional y admin
+  
+  
   appointments  Appointment[]
+
+  //relaciones
+  // falta la relacion con la ubicacion, un paciente tiene una ubicacion y cada ubicacion tiene varios usuarios
+  professional  Professional?
+  paciente      Paciente?
+  admin         Admin?
+  
   created_at    DateTime       @default(now())
   updated_at    DateTime       @updatedAt
+}
+
+model Paciente {
+  id            Int @id @default(autoincrement())
+  telefono      String? //numero de telefono
+  nacimiento    DateTime?
+  edad          Int  
+  direccion
+  escolaridad
+  
+  // relaciones
+  user             User           @relation(fields: [user_id], references: [id])
+  user_id          Int            @unique // Un usuario solo puede ser un paciente
+  ubicacion         Ubicacion      @relation(fields: [location_id], references: [id])
+  ubicacion_id      String
+  appointments     Appointment[]  // Todas las citas de este paciente
+  medical_records  MedicalRecordEntry[] // Todas las entradas de la ficha médica de este paciente
+  payments         Payment[]      // Todos los pagos realizados por este paciente
+
+  created_at    DateTime       @default(now())
+  updated_at    DateTime       @updatedAt
+}
+
+model admin {
+  id Int @unique
+  password_hash    String?        // Para login tradicional del administrador
+  google_id        String?        @unique // Para login con Google del administrador
+  refresh_token    String?        // Token para acceder a calendarios (si aplica a nivel admin)
+  master_calendar_id String?       // ID de un calendario maestro centralizado (si aplica)
+
+  user             User           @relation(fields: [user_id], references: [id])
+  user_id          Int            @unique // Un usuario solo puede ser un administrador                                                                             
+
+  created_at       DateTime       @default(now())
+  updated_at       DateTime       @updatedAt
+}
+
+model Professional {
+  id           Int            @id @default(autoincrement())
+  password_hash String?        // Para login tradicional
+  google_id     String?        @unique
+  refresh_token String
+  calendar_id  String?        // ID de Google Calendar
+  
+  
+
+  //relaciones
+  user_id      Int            @unique
+  user         User           @relation(fields: [user_id], references: [id])
+  specialty    Specialty      @relation(fields: [specialty_id], references: [id])
+  specialty_id Int
+  location         Ubicacion      @relation(fields: [location_id], references: [id])
+  location_id      Int            // Cada profesional está asignado a una sede.
+  availabilities Availability[]
+  appointments_as_professional Appointment[] // Citas donde este profesional está asignado
+  medical_record_entries MedicalRecordEntry[] // Las entradas de ficha médica hechas por este profesional
+  
+  created_at   DateTime       @default(now())
+  updated_at   DateTime       @updatedAt
 }
 
 model Specialty {
@@ -26,36 +106,29 @@ model Specialty {
   name             String         @unique
   session_duration Int            // Duración en minutos
   base_price       Float?         // Precio base por sesión individual
+  
   professionals    Professional[]
   price_tables     PriceTable[]   // Relación con múltiples precios
+  
   created_at       DateTime       @default(now())
   updated_at       DateTime       @updatedAt
 }
 
 model PriceTable {
   id           Int           @id @default(autoincrement())
-  specialty    Specialty     @relation(fields: [specialty_id], references: [id])
-  specialty_id Int
   sessions     Int           // Número de sesiones (1 = precio normal)
   price        Float         // Precio total del paquete
   is_promotion Boolean       @default(false)
   start_date   DateTime?     // Inicio promoción
   end_date     DateTime?     // Fin promoción
+  
+  
+  specialty    Specialty     @relation(fields: [specialty_id], references: [id])
+  specialty_id Int
   appointments Appointment[]
+
   created_at   DateTime      @default(now())
   updated_at   DateTime      @updatedAt
-}
-
-model Professional {
-  id           Int            @id @default(autoincrement())
-  user         User           @relation(fields: [user_id], references: [id])
-  user_id      Int            @unique
-  specialty    Specialty      @relation(fields: [specialty_id], references: [id])
-  specialty_id Int
-  calendar_id  String?        // ID de Google Calendar
-  availabilities Availability[]
-  created_at   DateTime       @default(now())
-  updated_at   DateTime       @updatedAt
 }
 
 model Availability {
@@ -63,9 +136,11 @@ model Availability {
   start_time     DateTime
   end_time       DateTime
   google_event_id String?      // ID en Google Calendar
+  
   professional   Professional @relation(fields: [professional_id], references: [id])
   professional_id Int
   appointment    Appointment?
+  
   created_at     DateTime     @default(now())
   updated_at     DateTime     @updatedAt
 }
@@ -74,12 +149,69 @@ model Appointment {
   id             Int          @id @default(autoincrement())
   booked_at      DateTime     @default(now())
   status         String       @default("CONFIRMED")
-  user           User         @relation(fields: [user_id], references: [id])
-  user_id        Int
+  
+  //relaciones
+  patient           Patient        @relation(fields: [patient_id], references: [id])
+  patient_id        Int
+  professional      Professional   @relation(fields: [professional_id], references: [id])
+  professional_id   Int
   availability   Availability @relation(fields: [availability_id], references: [id])
   availability_id Int         @unique
   price_table    PriceTable?  @relation(fields: [price_table_id], references: [id])
   price_table_id Int?         // FK opcional a PriceTable
+  
+  // Relaciones inversas
+  payment           Payment?       // El pago asociado a esta cita (uno a uno)
+  medical_record_entry MedicalRecordEntry? // La entrada de ficha médica generada por esta cita (uno a uno)
+  location          Ubicacion      @relation(fields: [location_id], references: [id])
+  location_id       Int            // La sede donde se realiza la cita.
+
   created_at     DateTime     @default(now())
   updated_at     DateTime     @updatedAt
 }
+
+model MedicalRecordEntry {
+  id                 Int             @id @default(autoincrement())
+  patient            Patient         @relation(fields: [patient_id], references: [id])
+  patient_id         Int
+  
+  // Opcional: El profesional que realizó esta entrada
+  professional       Professional?   @relation(fields: [professional_id], references: [id])
+  professional_id    Int?
+  
+  entry_date         DateTime        @default(now())
+  title              String?         // Título breve de la entrada (ej. "Consulta inicial", "Control", "Diagnóstico")
+  content            String          @db.Text // Contenido principal de la ficha (diagnóstico, tratamiento, notas)
+  
+  // Opcional: Relacionar esta entrada con una cita específica
+  appointment        Appointment?    @relation(fields: [appointment_id], references: [id])
+  appointment_id     Int?            @unique // Una cita puede generar una sola entrada de ficha médica principal
+
+  created_at         DateTime        @default(now())
+  updated_at         DateTime        @updatedAt
+}
+
+model Payment {
+  id                Int             @id @default(autoincrement())
+  patient           Patient         @relation(fields: [patient_id], references: [id])
+  patient_id        Int
+  
+  amount            Float           // Monto del pago
+  currency          String          @default("CLP")
+  payment_date      DateTime        @default(now())
+  status            String          @default("PENDING") // "PENDING", "COMPLETED", "FAILED", "REFUNDED"
+  method            String?         // "CREDIT_CARD", "TRANSFER", "CASH", "GOOGLE_PAY", etc.
+  transaction_id    String?         @unique // ID del proveedor de pagos (ej. Webpay)
+
+  // Opcional: Relacionar el pago directamente con una cita
+  appointment       Appointment?    @relation(fields: [appointment_id], references: [id])
+  appointment_id    Int?            @unique // Un pago puede cubrir una sola cita
+
+  // Opcional: Relacionar el pago con un paquete de precios (si aplica)
+  price_table       PriceTable?     @relation(fields: [price_table_id], references: [id])
+  price_table_id    Int?
+
+  created_at        DateTime        @default(now())
+  updated_at        DateTime        @updatedAt
+}
+
