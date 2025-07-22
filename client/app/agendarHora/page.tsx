@@ -91,42 +91,42 @@ export default function AgendarHora() {
   }, []);
 
   
-
-  const handleEspecialidadChange = async (
-    e: React.ChangeEvent<HTMLSelectElement>
-  ) => {
+  const handleEspecialidadChange = async (e: React.ChangeEvent<HTMLSelectElement>) => {
     const especialidadId = e.target.value;
-    setForm({ ...form, especialidad: especialidadId, profesional: "", disponibilidad: "" });
+    
+    // Resetear estados
+    setForm(prev => ({ ...prev, especialidad: especialidadId, profesional: "", disponibilidad: "" }));
     setProfesionales([]);
     setDisponibilidad([]);
-    
-    try {
-    // Obtener detalles de la especialidad
-    const response = await api(`/api/especialidades/${especialidadId}`);
-    if (!response.ok) throw new Error("Error al cargar detalles de especialidad");
-    const especialidad = await response.json();
-    setPrecioBase(especialidad.base_price);
-  } catch (error) {
-    console.error('Error al cargar precio:', error);
     setPrecioBase(null);
-  }
 
+    // Si no hay especialidad seleccionada, salir
     if (!especialidadId) return;
 
-    setProfesionalesLoading(true);
-    setProfesionalesError(null);
     try {
-      const response = await api(`/api/profesionales?especialidadId=${especialidadId}`);
-      if (!response.ok) throw new Error("Error al cargar profesionales");
-      const data = await response.json();
-      setProfesionales(data);
-    } catch {
+      // Obtener detalles de la especialidad incluyendo el precio
+      const response = await api(`/api/especialidades/${especialidadId}`);
+      if (!response.ok) throw new Error("Error al cargar detalles de especialidad");
+      const especialidad = await response.json();
+      
+      // Establecer el precio base
+      if (especialidad && typeof especialidad.base_price === 'number') {
+        setPrecioBase(especialidad.base_price);
+      }
+
+      // Cargar profesionales
+      setProfesionalesLoading(true);
+      const profResponse = await api(`/api/profesionales?especialidadId=${especialidadId}`);
+      if (!profResponse.ok) throw new Error("Error al cargar profesionales");
+      const profesionalesData = await profResponse.json();
+      setProfesionales(profesionalesData);
+    } catch (error) {
+      console.error('Error:', error);
       setProfesionalesError("No se pudieron cargar los profesionales");
     } finally {
       setProfesionalesLoading(false);
     }
   };
-
   const handleChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>
   ) => {
@@ -154,7 +154,6 @@ export default function AgendarHora() {
       setDisponibilidadLoading(false);
     }
   };
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
@@ -260,7 +259,7 @@ export default function AgendarHora() {
             {/* Mostrar precio base */}
             {precioBase !== null && (
               <div className="bg-blue-50 p-3 rounded-lg text-blue-800 font-medium">
-                Precio de la sesión: ${precioBase.toLocaleString('es-CL')} CLP
+                Precio de la sesión: ${typeof precioBase === 'number' ? precioBase.toLocaleString('es-CL') : '0'} CLP
               </div>
             )}
 
