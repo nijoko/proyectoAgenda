@@ -11,11 +11,12 @@ import { ProfesionalesController } from './api/profesionales.controller';
 import { DisponibilidadController } from './api/disponibilidad.controller';
 import { EspecialidadesController } from './api/especialidades.controller';
 import { DisponibilidadService } from './api/disponibilidad.service';
+import {UbicacionesController} from './api/ubicaciones.controller';
 
 @Module({
   // 2. Usar el nombre correcto
   imports: [ProfesionalAuthModule],
-  controllers: [CalendarController, AuthController, ProfesionalesController, DisponibilidadController, EspecialidadesController],
+  controllers: [UbicacionesController, CalendarController, AuthController, ProfesionalesController, DisponibilidadController, EspecialidadesController],
   providers: [CalendarService, AuthService, DisponibilidadService],
 })
 // 3. Sintaxis corregida

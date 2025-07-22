@@ -3,6 +3,26 @@ import { PrismaClient } from '@prisma/client';
 const prisma = new PrismaClient();
 
 async function main() {
+  //crear ubicasao
+    const ubicacionLampa = await prisma.ubicacion.upsert({
+    where: { id: 1 },
+    update: {},
+    create: {
+      sede: "Lampa",
+      direccion: "Avenida Principal 123",
+      codigo_postal: "9380000"
+    }
+  });
+    const ubicacionQuintero = await prisma.ubicacion.upsert({
+    where: { id: 2 },
+    update: {},
+    create: {
+      sede: "Quintero",
+      direccion: "Avenida Quintero 456",
+      codigo_postal: "2490000"
+    }
+  });
+
   // Crear especialidades con precios base
   const specialties = [
     { name: "Kinesiología Adulto", session_duration: 40, base_price: 19000 },
@@ -111,7 +131,8 @@ await prisma.user.upsert({
     name: "Cuenta de desarrollo",
     email: "fundacionlampa@gmail.com",
     role: "ADMIN",
-    password_hash: "hasheado_con_bcrypt"
+    password_hash: "hasheado_con_bcrypt",
+    rut: "111111111-1"
   }
 });
 
@@ -124,10 +145,14 @@ await prisma.user.upsert({
     email: "doctortruman640@gmail.com",
     role: "PROFESSIONAL",
     password_hash: "hasheado_con_bcrypt",
+    rut: "222222222-2",
     professional: {
       create: {
         specialty: {
           connect: { name: "Kinesiología Adulto" }
+        },
+        location: {
+          connect: { id: 1 } // Asumiendo que ya existe una ubicación con ID 1
         }
       }
     }

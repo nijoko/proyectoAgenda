@@ -1,3 +1,4 @@
+import { u } from 'framer-motion/client';
 import { NextResponse } from 'next/server';
 
 export async function POST(request: Request) {
@@ -29,10 +30,14 @@ export async function POST(request: Request) {
       credentials: 'include',
       body: JSON.stringify({
         nombre: body.nombre,
+        rut: body.rut,
         email: body.email,
         especialidad: body.especialidad,
         disponibilidad: body.disponibilidad,
-        motivo: body.motivo || "Sin motivo especificado"
+        motivo: body.motivo || "Sin motivo especificado",
+        ubicacion: body.ubicacion,
+        precio: body.precio
+
       })
     });
 

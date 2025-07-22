@@ -9,8 +9,13 @@ export class CalendarService {
     eventDto: {
       nombre: string;
       email: string;
+      rut: string;
       motivo: string;
       especialidad: string;
+      profesionalNombre: string;
+      ubicacion: string;
+      direccion: string;
+      precio: number;
       start_time: Date;
       end_time: Date;
     },
@@ -26,8 +31,19 @@ export class CalendarService {
       oauth2Client.setCredentials({ access_token: accessToken });
 
       const event = {
-        summary: `Cita con ${eventDto.nombre}`,
-        description: `Especialidad: ${eventDto.especialidad}\nMotivo: ${eventDto.motivo}\nEmail: ${eventDto.email}`,
+        summary: `Cita con ${eventDto.profesionalNombre}`,
+        description: `
+Detalles de la Cita:
+-------------------
+Paciente: ${eventDto.nombre}
+RUT: ${eventDto.rut}
+Email: ${eventDto.email}
+Especialidad: ${eventDto.especialidad}
+Ubicación: ${eventDto.ubicacion}
+Dirección: ${eventDto.direccion}
+Precio: $${eventDto.precio.toLocaleString('es-CL')} CLP
+Motivo: ${eventDto.motivo}
+        `,
         start: {
           dateTime: eventDto.start_time.toISOString(),
           timeZone: 'America/Santiago',

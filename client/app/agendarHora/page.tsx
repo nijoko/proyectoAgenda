@@ -5,6 +5,7 @@ import { api } from "../utils/api";
 type Especialidad = {
   id: string;
   name: string;
+  base_price: number;  // Agregar el precio base
 };
 
 // ...existing imports...
@@ -19,14 +20,20 @@ type Disponibilidad = {
 };
 
 export default function AgendarHora() {
+  const [precioBase, setPrecioBase] = useState<number | null>(null);
   const [form, setForm] = useState({ 
-    nombre: "", 
+    nombre: "",
+    rut: "",
     email: "",
     profesional: "",
     especialidad: "",
     disponibilidad: "",
-    motivo: "" 
+    motivo: "",
+    ubicacion: "" 
   });
+  // Agregar estado para ubicaciones
+  const [ubicaciones, setUbicaciones] = useState([]);
+  const [ubicacionesLoading, setUbicacionesLoading] = useState(true);
 
   const [profesionales, setProfesionales] = useState<Profesional[]>([]);
   const [profesionalesLoading, setProfesionalesLoading] = useState(false);
@@ -43,6 +50,23 @@ export default function AgendarHora() {
   const [enviado, setEnviado] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+    // En el mismo archivo, junto a los otros useEffect
+  useEffect(() => {
+    const fetchUbicaciones = async () => {
+      try {
+        const response = await api('/api/ubicaciones');
+        if (!response.ok) throw new Error('Error al cargar ubicaciones');
+        const data = await response.json();
+        setUbicaciones(data);
+      } catch (error) {
+        console.error('Error:', error);
+      } finally {
+        setUbicacionesLoading(false);
+      }
+    };
+
+    fetchUbicaciones();
+  }, []);
 
   useEffect(() => {
     const fetchEspecialidades = async () => {
@@ -66,6 +90,8 @@ export default function AgendarHora() {
     fetchEspecialidades();
   }, []);
 
+  
+
   const handleEspecialidadChange = async (
     e: React.ChangeEvent<HTMLSelectElement>
   ) => {
@@ -73,6 +99,18 @@ export default function AgendarHora() {
     setForm({ ...form, especialidad: especialidadId, profesional: "", disponibilidad: "" });
     setProfesionales([]);
     setDisponibilidad([]);
+    
+    try {
+    // Obtener detalles de la especialidad
+    const response = await api(`/api/especialidades/${especialidadId}`);
+    if (!response.ok) throw new Error("Error al cargar detalles de especialidad");
+    const especialidad = await response.json();
+    setPrecioBase(especialidad.base_price);
+  } catch (error) {
+    console.error('Error al cargar precio:', error);
+    setPrecioBase(null);
+  }
+
     if (!especialidadId) return;
 
     setProfesionalesLoading(true);
@@ -130,11 +168,14 @@ export default function AgendarHora() {
         },
         body: JSON.stringify({
           nombre: form.nombre,
+          rut: form.rut,
+          ubicacion: form.ubicacion,
           email: form.email,
           especialidad: form.especialidad,
           profesional: form.profesional,
           disponibilidad: form.disponibilidad,
-          motivo: form.motivo
+          motivo: form.motivo,
+          precio: precioBase
         })
       });
 
@@ -144,7 +185,7 @@ export default function AgendarHora() {
       }
 
       setEnviado(true);
-      setForm({ nombre: "", email: "", profesional: "", especialidad: "", disponibilidad: "", motivo: "" });
+      setForm({ nombre: "", rut: "", email: "", profesional: "", especialidad: "", disponibilidad: "", motivo: "", ubicacion: "" });
 
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Error desconocido');
@@ -173,6 +214,15 @@ export default function AgendarHora() {
               className="Input-primary"
             />
             <input
+              type="text"
+              name="rut"
+              placeholder="RUT (formato: 12345678-9)"
+              value={form.rut}
+              onChange={handleChange}
+              required
+              className="Input-primary"
+            />
+            <input
               type="email"
               name="email"
               placeholder="Correo electrónico"
@@ -181,6 +231,19 @@ export default function AgendarHora() {
               required
               className="Input-primary"
             />
+            <select
+              name="ubicacion"
+              value={form.ubicacion}
+              onChange={handleChange}
+              required
+              className="Input-primary"
+              disabled={ubicacionesLoading}
+            >
+              <option value="">Seleccione ubicación</option>
+              {ubicaciones.map((ubicacion: any) => (
+                <option key={ubicacion.id} value={ubicacion.id}>{ubicacion.sede}</option>
+              ))}
+            </select>
             <select
               name="especialidad"
               value={form.especialidad}
@@ -194,6 +257,12 @@ export default function AgendarHora() {
                 <option key={opt.id} value={opt.id}>{opt.name}</option>
               ))}
             </select>
+            {/* Mostrar precio base */}
+            {precioBase !== null && (
+              <div className="bg-blue-50 p-3 rounded-lg text-blue-800 font-medium">
+                Precio de la sesión: ${precioBase.toLocaleString('es-CL')} CLP
+              </div>
+            )}
 
             {profesionales.length > 0 && (
               <select

@@ -16,4 +16,10 @@ export class CreateEventDto {
   // Nuevo campo para el ID de la disponibilidad seleccionada
   @IsString()
   disponibilidad: string;
+
+  @IsString()
+  ubicacion: string; // Campo para la ubicación del evento
+
+  @IsString()
+  rut: string; // Campo para el RUT del profesional
 }

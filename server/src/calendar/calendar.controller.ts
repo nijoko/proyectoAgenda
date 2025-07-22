@@ -26,19 +26,39 @@ export class CalendarController {
     }
     const accessToken = authHeader.split(' ')[1];
 
-    const { disponibilidad, nombre, email, motivo, especialidad } = eventDto;
+    const { disponibilidad, nombre, email, motivo, especialidad, ubicacion, rut } = eventDto;
+    
+    // Obtener detalles de la disponibilidad y el profesional
     const slot = await prisma.availability.findUnique({
       where: { id: Number(disponibilidad) },
-      include: { professional: true }
+      include: { 
+        professional: {
+          include: {
+            user: true,
+            specialty: true
+          }
+        }
+      }
     });
     if (!slot) throw new BadRequestException("Horario no disponible");
 
-    // Crea el evento usando los datos del slot
+    // Obtener detalles de la ubicación
+    const ubicacionDetails = await prisma.ubicacion.findUnique({
+      where: { id: Number(ubicacion) }
+    });
+    if (!ubicacionDetails) throw new BadRequestException("Ubicación no válida");
+
+    // Crea el evento con todos los detalles
     await this.calendarService.createEvent({
       nombre,
       email,
+      rut,
       motivo,
-      especialidad,
+      especialidad: slot.professional.specialty.name,
+      profesionalNombre: slot.professional.user.name,
+      ubicacion: ubicacionDetails.sede,
+      direccion: ubicacionDetails.direccion,
+      precio: slot.professional.specialty.base_price ?? 0,
       start_time: slot.start_time,
       end_time: slot.end_time,
     }, accessToken);
